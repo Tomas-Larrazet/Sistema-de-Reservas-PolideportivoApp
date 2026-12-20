@@ -88,8 +88,9 @@ Public Class UsuarioRepository
         Dim lista As New List(Of Usuario)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Buscar_Usuarios", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
 
                 If String.IsNullOrEmpty(criterio) OrElse String.IsNullOrEmpty(criterio.Trim()) Then
                     cmd.Parameters.AddWithValue("@Criterio", DBNull.Value)
@@ -130,8 +131,9 @@ Public Class UsuarioRepository
 
     Public Function ObtenerPorId(idUsuario As Integer) As Usuario
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Obtener_Usuario_PorId", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "O")
                 cmd.Parameters.AddWithValue("@Id_usuario", idUsuario)
 
                 con.Open()
@@ -165,8 +167,9 @@ Public Class UsuarioRepository
 
     Public Function VerificarDniExiste(dni As String, Optional idUsuarioExcluir As Integer = 0) As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Verificar_Dni_Existe", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "D")
                 cmd.Parameters.AddWithValue("@Dni", dni.Trim())
                 cmd.Parameters.AddWithValue("@Id_usuario", idUsuarioExcluir)
 
@@ -182,8 +185,9 @@ Public Class UsuarioRepository
 
     Public Function VerificarEmailExiste(email As String, Optional idUsuarioExcluir As Integer = 0) As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Verificar_Email_Existe", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "E")
                 cmd.Parameters.AddWithValue("@Email", email.Trim())
                 cmd.Parameters.AddWithValue("@Id_usuario", idUsuarioExcluir)
 
@@ -199,8 +203,9 @@ Public Class UsuarioRepository
 
     Public Function Login(email As String, contrasena As String) As Usuario
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Login_Usuario", con)
+            Using cmd As New SqlCommand("dbo.sp_Seguridad_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Accion", "LOGIN")
                 cmd.Parameters.AddWithValue("@Email", email.Trim())
                 cmd.Parameters.AddWithValue("@Contrasena", contrasena)
 
@@ -232,19 +237,20 @@ Public Class UsuarioRepository
 
     Public Function ObtenerPreguntaSeguridad(email As String, ByRef idUsuario As Integer, ByRef pregunta As String, ByRef nombre As String) As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Recuperar_Clave", con)
+            Using cmd As New SqlCommand("dbo.sp_Seguridad_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Accion", "PREGUNTA")
                 cmd.Parameters.AddWithValue("@Email", email.Trim())
 
                 Dim pPregunta As New SqlParameter("@PreguntaSeguridad", SqlDbType.VarChar, 255)
                 pPregunta.Direction = ParameterDirection.Output
                 cmd.Parameters.Add(pPregunta)
 
-                Dim pId As New SqlParameter("@IdUsuario", SqlDbType.Int)
+                Dim pId As New SqlParameter("@IdUsuarioOut", SqlDbType.Int)
                 pId.Direction = ParameterDirection.Output
                 cmd.Parameters.Add(pId)
 
-                Dim pNombre As New SqlParameter("@Nombre", SqlDbType.VarChar, 100)
+                Dim pNombre As New SqlParameter("@NombreOut", SqlDbType.VarChar, 100)
                 pNombre.Direction = ParameterDirection.Output
                 cmd.Parameters.Add(pNombre)
 
@@ -264,11 +270,12 @@ Public Class UsuarioRepository
 
     Public Function RestablecerContrasena(idUsuario As Integer, respuestaSeguridad As String, nuevaContrasena As String) As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Verificar_Respuesta_Seguridad", con)
+            Using cmd As New SqlCommand("dbo.sp_Seguridad_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
-                cmd.Parameters.AddWithValue("@IdUsuario", idUsuario)
-                cmd.Parameters.AddWithValue("@RespuestaHash", respuestaSeguridad.Trim())
-                cmd.Parameters.AddWithValue("@PasswordHash", nuevaContrasena)
+                cmd.Parameters.AddWithValue("@Accion", "RESET")
+                cmd.Parameters.AddWithValue("@Id_usuario", idUsuario)
+                cmd.Parameters.AddWithValue("@Respuesta", respuestaSeguridad.Trim())
+                cmd.Parameters.AddWithValue("@Contrasena", nuevaContrasena)
 
                 Dim pExito As New SqlParameter("@Exito", SqlDbType.Bit)
                 pExito.Direction = ParameterDirection.Output

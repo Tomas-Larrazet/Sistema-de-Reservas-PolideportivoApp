@@ -69,6 +69,7 @@
     <None Include="App.config" />
     <Compile Include="Program.vb" />
     <Compile Include="Helpers\SesionActual.vb" />
+    <Compile Include="Helpers\ValidacionEntradaHelper.vb" />
     <Compile Include="Forms\frmLogin.vb">
       <SubType>Form</SubType>
     </Compile>

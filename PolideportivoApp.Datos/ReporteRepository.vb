@@ -14,15 +14,15 @@ Public Class ReporteRepository
         Dim lista As New List(Of ReporteReservaItem)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Reporte_Reservas_Filtradas", con)
+            Using cmd As New SqlCommand("dbo.sp_Reportes", con)
                 cmd.CommandType = CommandType.StoredProcedure
-
+                cmd.Parameters.AddWithValue("@Tipo", 1)
                 cmd.Parameters.AddWithValue("@FechaDesde", If(fechaDesde.HasValue, CType(fechaDesde.Value.Date, Object), DBNull.Value))
                 cmd.Parameters.AddWithValue("@FechaHasta", If(fechaHasta.HasValue, CType(fechaHasta.Value.Date, Object), DBNull.Value))
                 cmd.Parameters.AddWithValue("@Estado", If(String.IsNullOrWhiteSpace(estado), DBNull.Value, CType(estado, Object)))
                 cmd.Parameters.AddWithValue("@Id_cancha", If(idCancha > 0, CType(idCancha, Object), DBNull.Value))
                 cmd.Parameters.AddWithValue("@Id_tipo_deporte", If(idTipoDeporte > 0, CType(idTipoDeporte, Object), DBNull.Value))
-                cmd.Parameters.AddWithValue("@CriterioCliente", If(String.IsNullOrWhiteSpace(criterioCliente), DBNull.Value, CType(criterioCliente.Trim(), Object)))
+                cmd.Parameters.AddWithValue("@Criterio", If(String.IsNullOrWhiteSpace(criterioCliente), DBNull.Value, CType(criterioCliente.Trim(), Object)))
 
                 con.Open()
                 Using dr As SqlDataReader = cmd.ExecuteReader()
@@ -40,7 +40,6 @@ Public Class ReporteRepository
                         item.Fecha_Reserva = Convert.ToDateTime(dr("Fecha_Reserva"))
                         item.Hora_Inicio = CType(dr("Hora_Inicio"), TimeSpan)
                         item.Hora_Fin = CType(dr("Hora_Fin"), TimeSpan)
-
                         lista.Add(item)
                     End While
                 End Using
@@ -55,9 +54,9 @@ Public Class ReporteRepository
         Dim lista As New List(Of EstadisticaEstadoItem)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Reporte_Estadistica_Reservas_Por_Estado", con)
+            Using cmd As New SqlCommand("dbo.sp_Reportes", con)
                 cmd.CommandType = CommandType.StoredProcedure
-
+                cmd.Parameters.AddWithValue("@Tipo", 2)
                 cmd.Parameters.AddWithValue("@FechaDesde", If(fechaDesde.HasValue, CType(fechaDesde.Value.Date, Object), DBNull.Value))
                 cmd.Parameters.AddWithValue("@FechaHasta", If(fechaHasta.HasValue, CType(fechaHasta.Value.Date, Object), DBNull.Value))
 
@@ -82,9 +81,9 @@ Public Class ReporteRepository
         Dim lista As New List(Of RankingCanchaItem)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Reporte_Canchas_Mas_Reservadas", con)
+            Using cmd As New SqlCommand("dbo.sp_Reportes", con)
                 cmd.CommandType = CommandType.StoredProcedure
-
+                cmd.Parameters.AddWithValue("@Tipo", 3)
                 cmd.Parameters.AddWithValue("@FechaDesde", If(fechaDesde.HasValue, CType(fechaDesde.Value.Date, Object), DBNull.Value))
                 cmd.Parameters.AddWithValue("@FechaHasta", If(fechaHasta.HasValue, CType(fechaHasta.Value.Date, Object), DBNull.Value))
 
@@ -109,8 +108,9 @@ Public Class ReporteRepository
         Dim lista As New List(Of ReporteClienteItem)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Reporte_Reservas_Por_Cliente", con)
+            Using cmd As New SqlCommand("dbo.sp_Reportes", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Tipo", 4)
                 cmd.Parameters.AddWithValue("@Criterio", If(String.IsNullOrWhiteSpace(criterio), DBNull.Value, CType(criterio.Trim(), Object)))
 
                 con.Open()

@@ -48,6 +48,9 @@ Public Class UsuarioService
         If usuario.Nombre.Trim().Length > 100 Then
             Throw New ValidacionException("El nombre no puede superar los 100 caracteres.")
         End If
+        If Not Regex.IsMatch(usuario.Nombre.Trim(), "^[\p{L}\s']+$") Then
+            Throw New ValidacionException("El nombre solo puede contener letras y espacios (sin números ni símbolos).")
+        End If
 
         ' 2. Validar Apellido
         If String.IsNullOrEmpty(usuario.Apellido) OrElse String.IsNullOrEmpty(usuario.Apellido.Trim()) Then
@@ -58,6 +61,9 @@ Public Class UsuarioService
         End If
         If usuario.Apellido.Trim().Length > 100 Then
             Throw New ValidacionException("El apellido no puede superar los 100 caracteres.")
+        End If
+        If Not Regex.IsMatch(usuario.Apellido.Trim(), "^[\p{L}\s']+$") Then
+            Throw New ValidacionException("El apellido solo puede contener letras y espacios (sin números ni símbolos).")
         End If
 
         ' 3. Validar Email
@@ -106,8 +112,9 @@ Public Class UsuarioService
         If Not String.IsNullOrEmpty(usuario.Telefono) AndAlso Not String.IsNullOrEmpty(usuario.Telefono.Trim()) Then
             Dim telLimpio As String = Regex.Replace(usuario.Telefono, "[\s\-\(\)\+]", "")
             If Not Regex.IsMatch(telLimpio, "^\d{6,15}$") Then
-                Throw New ValidacionException("El teléfono debe contener entre 6 y 15 dígitos numéricos.")
+                Throw New ValidacionException("El teléfono debe contener únicamente números (entre 6 y 15 dígitos).")
             End If
+            usuario.Telefono = telLimpio
         End If
 
         ' 8. Validar Pregunta y Respuesta de Seguridad

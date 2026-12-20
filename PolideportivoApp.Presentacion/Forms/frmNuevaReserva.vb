@@ -20,8 +20,21 @@ Public Class frmNuevaReserva
     End Sub
 
     Private Sub frmNuevaReserva_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        If Not SesionActual.EstaAutenticado OrElse SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() <> "CANCHERO" Then
+            MessageBox.Show("Solo los usuarios con rol Canchero están autorizados para crear nuevas reservas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.DialogResult = DialogResult.Cancel
+            Me.Close()
+            Return
+        End If
+
+        ValidacionEntradaHelper.ConfigurarSoloLetras(txtCliente, 100)
+        ValidacionEntradaHelper.ConfigurarSoloNumeros(txtTelefono, 15)
+
+        dtpFecha.MinDate = DateTimePicker.MinimumDateTime
+        dtpFecha.MaxDate = DateTimePicker.MaximumDateTime
         dtpFecha.Value = DateTime.Today
         dtpFecha.MinDate = DateTime.Today
+        dtpFecha.MaxDate = DateTime.Today.AddDays(30)
         CargarCanchas()
     End Sub
 
@@ -118,20 +131,36 @@ Public Class frmNuevaReserva
             r.Monto_Total = canchaSeleccionada.Precio_Hora
         End If
 
-        If SesionActual.UsuarioLogueado IsNot Nothing Then
-            r.Id_usuario_creador = SesionActual.UsuarioLogueado.Id_usuario
-        Else
-            r.Id_usuario_creador = 1
+        If Not SesionActual.EstaAutenticado Then
+            MessageBox.Show("No hay una sesión activa válida.", "Sesión Requerida", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
         End If
 
+        r.Id_usuario_creador = SesionActual.UsuarioLogueado.Id_usuario
+        Dim rolActual As String = SesionActual.UsuarioLogueado.Nombre_Rol
+
         Try
-            Dim nuevoId = _reservaService.Crear(r)
+            Dim nuevoId = _reservaService.Crear(r, rolActual)
             MessageBox.Show("¡Reserva registrada con éxito!" & Environment.NewLine &
                             "Número de Reserva: #" & nuevoId.ToString(),
                             "Reserva Confirmada", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Me.DialogResult = DialogResult.OK
             Me.Close()
         Catch ex As ValidacionException
+            Dim msgLower As String = ex.Message.ToLower()
+            If msgLower.Contains("nombre") Then
+                erpReserva.SetError(txtCliente, ex.Message)
+                txtCliente.Focus()
+            ElseIf msgLower.Contains("teléfono") OrElse msgLower.Contains("telefono") Then
+                erpReserva.SetError(txtTelefono, ex.Message)
+                txtTelefono.Focus()
+            ElseIf msgLower.Contains("fecha") OrElse msgLower.Contains("anticipación") OrElse msgLower.Contains("anticipacion") Then
+                erpReserva.SetError(dtpFecha, ex.Message)
+                dtpFecha.Focus()
+            ElseIf msgLower.Contains("turno") OrElse msgLower.Contains("horario") Then
+                erpReserva.SetError(cboTurnos, ex.Message)
+                cboTurnos.Focus()
+            End If
             MessageBox.Show(ex.Message, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Catch ex As Exception
             MessageBox.Show("Error al guardar reserva: " & ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)

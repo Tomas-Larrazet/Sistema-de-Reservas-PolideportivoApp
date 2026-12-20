@@ -4,6 +4,7 @@ Imports System.Windows.Forms
 Imports PolideportivoApp.Datos.Entidades
 Imports PolideportivoApp.Negocio
 Imports PolideportivoApp.Negocio.Excepciones
+Imports PolideportivoApp.Presentacion.Helpers
 
 Public Class frmUsuarioAE
     Private ReadOnly _idUsuario As Integer
@@ -23,6 +24,12 @@ Public Class frmUsuarioAE
     End Sub
 
     Private Sub frmUsuarioAE_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ValidacionEntradaHelper.ConfigurarSoloNumeros(txtDni, 10)
+        ValidacionEntradaHelper.ConfigurarSoloLetras(txtNombre, 100)
+        ValidacionEntradaHelper.ConfigurarSoloLetras(txtApellido, 100)
+        ValidacionEntradaHelper.ConfigurarSinEspacios(txtEmail)
+        ValidacionEntradaHelper.ConfigurarSoloNumeros(txtTelefono, 15)
+
         CargarRoles()
 
         If cboPreguntaSeguridad.Items.Count > 0 Then

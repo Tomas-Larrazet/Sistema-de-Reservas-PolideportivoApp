@@ -13,6 +13,7 @@ Public Class frmLogin
     End Sub
 
     Private Sub frmLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ValidacionEntradaHelper.ConfigurarSinEspacios(txtEmail)
         txtEmail.Text = "usuario@polideportivo.com"
         txtContrasena.Text = "usuario123"
         txtEmail.Select()

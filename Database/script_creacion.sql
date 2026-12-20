@@ -1026,6 +1026,15 @@ BEGIN
     SET NOCOUNT ON;
     IF @Operacion = 'A'
     BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.Usuario u INNER JOIN dbo.Rol r ON u.Id_rol = r.Id_rol
+            WHERE u.Id_usuario = @Id_usuario_creador AND u.Activo = 1 AND UPPER(r.Nombre_Rol) = 'CANCHERO'
+        )
+        BEGIN
+            RAISERROR('Solo los usuarios con rol Canchero están autorizados para registrar nuevas reservas.', 16, 1);
+            RETURN;
+        END
+
         DECLARE @IdCancha INT, @DiaSemana VARCHAR(20), @HoraInicio TIME(0), @HoraFin TIME(0), @DispActiva BIT, @EstadoCancha VARCHAR(20);
         SELECT @IdCancha = d.Id_cancha, @DiaSemana = d.Dia_Semana, @HoraInicio = d.Hora_Inicio, @HoraFin = d.Hora_Fin, @DispActiva = d.Disponible, @EstadoCancha = c.Estado
         FROM dbo.Disponibilidad d INNER JOIN dbo.Cancha c ON d.Id_cancha = c.Id_cancha
@@ -1142,12 +1151,31 @@ CREATE OR ALTER PROCEDURE dbo.sp_ABM_Actividad
     @Hora_Fin TIME = NULL,
     @Fecha_Inicio DATE = NULL,
     @Fecha_Fin DATE = NULL,
-    @Estado VARCHAR(20) = NULL
+    @Estado VARCHAR(20) = NULL,
+    @Id_usuario_ejecutor INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     IF @Operacion = 'A'
     BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.Usuario u INNER JOIN dbo.Rol r ON u.Id_rol = r.Id_rol
+            WHERE u.Id_usuario = @Id_usuario_ejecutor AND u.Activo = 1 AND UPPER(r.Nombre_Rol) = 'PROFESOR'
+        )
+        BEGIN
+            RAISERROR('Solo los usuarios con rol Profesor están autorizados para crear nuevas actividades.', 16, 1);
+            RETURN;
+        END
+
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.Usuario u INNER JOIN dbo.Rol r ON u.Id_rol = r.Id_rol
+            WHERE u.Id_usuario = @Id_profesor AND u.Activo = 1 AND UPPER(r.Nombre_Rol) = 'PROFESOR'
+        )
+        BEGIN
+            RAISERROR('La actividad debe estar asignada a un usuario activo con rol Profesor.', 16, 1);
+            RETURN;
+        END
+
         INSERT INTO dbo.Actividad (Id_profesor, Id_cancha, Nombre, Descripcion, Dia_Semana, Hora_Inicio, Hora_Fin, Fecha_Inicio, Fecha_Fin, Estado)
         VALUES (@Id_profesor, @Id_cancha, @Nombre, @Descripcion, @Dia_Semana, @Hora_Inicio, @Hora_Fin, @Fecha_Inicio, @Fecha_Fin, ISNULL(@Estado,'Activa'));
         SELECT SCOPE_IDENTITY() AS NuevoId;

@@ -62,8 +62,9 @@ Public Class DisponibilidadRepository
         Dim lista As New List(Of Disponibilidad)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Listar_Disponibilidad_PorCancha", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Disponibilidad", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
                 cmd.Parameters.AddWithValue("@Id_cancha", idCancha)
 
                 con.Open()
@@ -89,8 +90,9 @@ Public Class DisponibilidadRepository
         Dim lista As New List(Of Disponibilidad)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Slots_Disponibles", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Disponibilidad", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "S")
                 cmd.Parameters.AddWithValue("@Id_cancha", idCancha)
                 cmd.Parameters.AddWithValue("@Fecha", fecha.Date)
 

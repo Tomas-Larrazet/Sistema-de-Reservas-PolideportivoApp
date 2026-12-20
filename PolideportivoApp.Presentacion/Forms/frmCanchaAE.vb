@@ -4,6 +4,7 @@ Imports System.Windows.Forms
 Imports PolideportivoApp.Datos.Entidades
 Imports PolideportivoApp.Negocio
 Imports PolideportivoApp.Negocio.Excepciones
+Imports PolideportivoApp.Presentacion.Helpers
 
 Public Class frmCanchaAE
     Private ReadOnly _canchaService As CanchaService
@@ -23,6 +24,9 @@ Public Class frmCanchaAE
     End Sub
 
     Private Sub frmCanchaAE_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ValidacionEntradaHelper.ConfigurarTituloAlfanumerico(txtNombre, 100)
+        ValidacionEntradaHelper.ConfigurarDecimalPositivo(txtPrecioHora, 2, 12)
+
         CargarTiposDeporte()
         cboEstado.SelectedIndex = 0
 
@@ -56,7 +60,7 @@ Public Class frmCanchaAE
             If _canchaActual IsNot Nothing Then
                 txtNombre.Text = _canchaActual.Nombre
                 cboDeporte.SelectedValue = _canchaActual.Id_tipo_deporte
-                txtPrecioHora.Text = _canchaActual.Precio_Hora.ToString("N2")
+                txtPrecioHora.Text = _canchaActual.Precio_Hora.ToString("0.##", CultureInfo.CurrentCulture)
                 txtUbicacion.Text = If(_canchaActual.Ubicacion, "")
                 txtDescripcion.Text = If(_canchaActual.Descripcion, "")
                 cboEstado.SelectedItem = _canchaActual.Estado
@@ -110,6 +114,20 @@ Public Class frmCanchaAE
             Me.DialogResult = DialogResult.OK
             Me.Close()
         Catch ex As ValidacionException
+            Dim msgLower As String = ex.Message.ToLower()
+            If msgLower.Contains("nombre") OrElse msgLower.Contains("existe una cancha") Then
+                erpCancha.SetError(txtNombre, ex.Message)
+                txtNombre.Focus()
+            ElseIf msgLower.Contains("deporte") Then
+                erpCancha.SetError(cboDeporte, ex.Message)
+                cboDeporte.Focus()
+            ElseIf msgLower.Contains("precio") Then
+                erpCancha.SetError(txtPrecioHora, ex.Message)
+                txtPrecioHora.Focus()
+            ElseIf msgLower.Contains("ubicación") OrElse msgLower.Contains("ubicacion") Then
+                erpCancha.SetError(txtUbicacion, ex.Message)
+                txtUbicacion.Focus()
+            End If
             MessageBox.Show(ex.Message, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Catch ex As Exception
             MessageBox.Show("Error al guardar la cancha:" & Environment.NewLine & ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)

@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Text.RegularExpressions
 Imports PolideportivoApp.Datos
 Imports PolideportivoApp.Datos.Entidades
 Imports PolideportivoApp.Negocio.Excepciones
@@ -31,6 +32,10 @@ Public Class ActividadService
             Throw New ValidacionException("El nombre de la actividad debe tener al menos 3 caracteres.")
         End If
 
+        If Not Regex.IsMatch(actividad.Nombre.Trim(), "[\p{L}]") Then
+            Throw New ValidacionException("El nombre de la actividad debe contener letras (no puede ser únicamente numérico).")
+        End If
+
         If actividad.Id_cancha <= 0 Then
             Throw New ValidacionException("Debe seleccionar una cancha.")
         End If
@@ -43,12 +48,39 @@ Public Class ActividadService
             Throw New ValidacionException("Debe seleccionar un día de la semana.")
         End If
 
-        If actividad.Hora_Inicio >= actividad.Hora_Fin AndAlso actividad.Hora_Fin <> TimeSpan.Zero Then
+        ' Validar franja operativa del polideportivo (10:00 a 02:00 hs) y coherencia horaria
+        If actividad.Hora_Inicio >= New TimeSpan(2, 0, 0) AndAlso actividad.Hora_Inicio < New TimeSpan(10, 0, 0) Then
+            Throw New ValidacionException("Horario de inicio no permitido. El polideportivo opera de 10:00 a 02:00 hs.")
+        End If
+
+        Dim inicioMin As Integer = CInt(actividad.Hora_Inicio.TotalMinutes)
+        If actividad.Hora_Inicio < New TimeSpan(6, 0, 0) Then inicioMin += 1440
+
+        Dim finMin As Integer = CInt(actividad.Hora_Fin.TotalMinutes)
+        If actividad.Hora_Fin <= New TimeSpan(6, 0, 0) Then finMin += 1440
+
+        If finMin > 1560 OrElse (actividad.Hora_Fin > New TimeSpan(2, 0, 0) AndAlso actividad.Hora_Fin < New TimeSpan(10, 0, 0)) Then
+            Throw New ValidacionException("Horario de finalización no permitido. El polideportivo cierra a las 02:00 hs.")
+        End If
+
+        If inicioMin >= finMin Then
             Throw New ValidacionException("La hora de inicio debe ser anterior a la hora de fin.")
+        End If
+
+        If (finMin - inicioMin) < 30 Then
+            Throw New ValidacionException("La actividad debe tener una duración mínima de 30 minutos.")
+        End If
+
+        If actividad.Id_actividad = 0 AndAlso actividad.Fecha_Inicio.Date < DateTime.Today Then
+            Throw New ValidacionException("La fecha de inicio de una nueva actividad no puede ser anterior al día de hoy.")
         End If
 
         If actividad.Fecha_Inicio.Date > actividad.Fecha_Fin.Date Then
             Throw New ValidacionException("La fecha de inicio no puede ser posterior a la fecha de finalización.")
+        End If
+
+        If actividad.Fecha_Fin.Date < DateTime.Today Then
+            Throw New ValidacionException("La fecha de finalización no puede ser anterior al día de hoy.")
         End If
 
         ' Validar solapamiento con otras actividades (incluyendo margen de 15 min), reservas o agenda del profesor
@@ -77,14 +109,30 @@ Public Class ActividadService
         End If
     End Sub
 
-    Public Function Guardar(actividad As Actividad) As Integer
-        Validar(actividad)
-        If actividad.Id_actividad = 0 Then
-            Return _repo.Insertar(actividad)
-        Else
-            _repo.Modificar(actividad)
-            Return actividad.Id_actividad
+    Public Function Guardar(actividad As Actividad, Optional rolUsuario As String = "", Optional idUsuarioEjecutor As Integer = 0) As Integer
+        If actividad IsNot Nothing AndAlso actividad.Id_actividad = 0 Then
+            If String.IsNullOrWhiteSpace(rolUsuario) OrElse rolUsuario.Trim().ToUpper() <> "PROFESOR" Then
+                Throw New ValidacionException("Solo los usuarios con rol Profesor están autorizados para crear nuevas actividades.")
+            End If
+            If idUsuarioEjecutor > 0 Then
+                actividad.Id_profesor = idUsuarioEjecutor
+            End If
         End If
+
+        Validar(actividad)
+        Try
+            If actividad.Id_actividad = 0 Then
+                Return _repo.Insertar(actividad, idUsuarioEjecutor)
+            Else
+                _repo.Modificar(actividad)
+                Return actividad.Id_actividad
+            End If
+        Catch ex As System.Data.SqlClient.SqlException
+            If ex.Number = 50000 Then
+                Throw New ValidacionException(ex.Message)
+            End If
+            Throw
+        End Try
     End Function
 
     Public Function Cancelar(idActividad As Integer) As Boolean

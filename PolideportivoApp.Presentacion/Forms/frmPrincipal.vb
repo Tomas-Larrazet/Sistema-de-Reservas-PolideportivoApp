@@ -36,37 +36,63 @@ Public Class frmPrincipal
                     mnuCanchas.Visible = True
                     mnuBackup.Visible = True
                     mnuReservas.Visible = True
+                    mnuGestionReservas.Visible = True
+                    mnuGestionReservas.Enabled = True
+                    mnuNuevaReserva.Visible = False
+                    mnuNuevaReserva.Enabled = False
                     mnuReportes.Visible = True
+                    mnuReportes.Enabled = True
                     mnuActividades.Visible = True
                 Case "CANCHERO"
-                    mnuAdministracion.Visible = True
-                    mnuUsuarios.Visible = False
-                    mnuCanchas.Visible = True
-                    mnuBackup.Visible = False
-                    mnuReservas.Visible = True
-                    mnuReportes.Visible = False
-                    mnuActividades.Visible = True
-                Case "GERENTE"
-                    mnuAdministracion.Visible = True
+                    mnuAdministracion.Visible = False
                     mnuUsuarios.Visible = False
                     mnuCanchas.Visible = False
-                    mnuBackup.Visible = True
+                    mnuBackup.Visible = False
                     mnuReservas.Visible = True
+                    mnuGestionReservas.Visible = True
+                    mnuGestionReservas.Enabled = True
+                    mnuNuevaReserva.Visible = True
+                    mnuNuevaReserva.Enabled = True
+                    mnuReportes.Visible = False
+                    mnuReportes.Enabled = False
+                    mnuActividades.Visible = False
+                Case "GERENTE"
+                    mnuAdministracion.Visible = True
+                    mnuUsuarios.Visible = True
+
+                    mnuCanchas.Visible = True
+                    mnuBackup.Visible = True
+                    mnuReservas.Visible = False
+                    mnuGestionReservas.Visible = False
+                    mnuGestionReservas.Enabled = False
+                    mnuNuevaReserva.Visible = False
+                    mnuNuevaReserva.Enabled = False
                     mnuReportes.Visible = True
+                    mnuReportes.Enabled = True
                     mnuActividades.Visible = True
                 Case "PROFESOR"
                     mnuAdministracion.Visible = False
                     mnuUsuarios.Visible = False
                     mnuCanchas.Visible = False
                     mnuReservas.Visible = False
+                    mnuGestionReservas.Visible = False
+                    mnuGestionReservas.Enabled = False
+                    mnuNuevaReserva.Visible = False
+                    mnuNuevaReserva.Enabled = False
                     mnuReportes.Visible = False
+                    mnuReportes.Enabled = False
                     mnuActividades.Visible = True
                 Case Else
                     mnuAdministracion.Visible = False
                     mnuUsuarios.Visible = False
                     mnuCanchas.Visible = False
                     mnuReservas.Visible = False
+                    mnuGestionReservas.Visible = False
+                    mnuGestionReservas.Enabled = False
+                    mnuNuevaReserva.Visible = False
+                    mnuNuevaReserva.Enabled = False
                     mnuReportes.Visible = False
+                    mnuReportes.Enabled = False
                     mnuActividades.Visible = True
             End Select
         End If
@@ -161,8 +187,12 @@ Public Class frmPrincipal
 
         ' Control / Nueva Reserva
         If mnuReservas.Visible Then
-            lista.Add(New OpcionMenuInfo("Control de Reservas (Gestión de turnos)", AddressOf mnuGestionReservas_Click_Accion))
-            lista.Add(New OpcionMenuInfo("Nueva Reserva (Crear turno)", AddressOf mnuNuevaReserva_Click_Accion))
+            If mnuGestionReservas.Visible Then
+                lista.Add(New OpcionMenuInfo("Control de Reservas (Gestión de turnos)", AddressOf mnuGestionReservas_Click_Accion))
+            End If
+            If mnuNuevaReserva.Visible Then
+                lista.Add(New OpcionMenuInfo("Nueva Reserva (Crear turno)", AddressOf mnuNuevaReserva_Click_Accion))
+            End If
         End If
 
         ' Agenda de Actividades
@@ -206,6 +236,10 @@ Public Class frmPrincipal
         mnuReportes_Click_Accion()
     End Sub
     Private Sub mnuReportes_Click_Accion()
+        If SesionActual.EstaAutenticado AndAlso SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() = "CANCHERO" Then
+            MessageBox.Show("El perfil Canchero no tiene acceso al historial y reportes de reservas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
         AbrirFormularioHijo(New frmReportesReservas())
     End Sub
 
@@ -234,6 +268,10 @@ Public Class frmPrincipal
         mnuGestionReservas_Click_Accion()
     End Sub
     Private Sub mnuGestionReservas_Click_Accion()
+        If SesionActual.EstaAutenticado AndAlso SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() = "GERENTE" Then
+            MessageBox.Show("El perfil Gerente no tiene acceso al historial de reservas; utilice la sección Reportes y Estadísticas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
         AbrirFormularioHijo(New frmReservasLista())
     End Sub
 
@@ -241,8 +279,21 @@ Public Class frmPrincipal
         mnuNuevaReserva_Click_Accion()
     End Sub
     Private Sub mnuNuevaReserva_Click_Accion()
+        If Not SesionActual.EstaAutenticado OrElse SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() <> "CANCHERO" Then
+            MessageBox.Show("Solo los usuarios con rol Canchero están autorizados para crear nuevas reservas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
         Using frm As New frmNuevaReserva()
-            frm.ShowDialog(Me)
+            If frm.ShowDialog(Me) = DialogResult.OK Then
+                For Each child In Me.MdiChildren
+                    If TypeOf child Is frmReservasLista Then
+                        DirectCast(child, frmReservasLista).CargarReservas()
+                    ElseIf TypeOf child Is frmDashboard Then
+                        DirectCast(child, frmDashboard).CargarDatosDashboard()
+                    End If
+                Next
+            End If
         End Using
     End Sub
 

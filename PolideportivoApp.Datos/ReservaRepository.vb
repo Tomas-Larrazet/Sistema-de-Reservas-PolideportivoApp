@@ -58,8 +58,9 @@ Public Class ReservaRepository
 
     Public Function AutoEfectuarVencidas() As Integer
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_AutoEfectuarReservasVencidas", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Reserva", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "V")
                 con.Open()
                 Dim res = cmd.ExecuteScalar()
                 If res IsNot Nothing AndAlso Not Convert.IsDBNull(res) Then
@@ -72,10 +73,11 @@ Public Class ReservaRepository
 
     Public Function ContarReservasCliente(telefono As String, fecha As DateTime, ByRef cantDia As Integer, ByRef cantSemana As Integer) As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Contar_Reservas_Cliente", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Reserva", con)
                 cmd.CommandType = CommandType.StoredProcedure
-                cmd.Parameters.AddWithValue("@Telefono", telefono.Trim())
-                cmd.Parameters.AddWithValue("@Fecha", fecha.Date)
+                cmd.Parameters.AddWithValue("@Operacion", "C")
+                cmd.Parameters.AddWithValue("@Telefono_Cliente", telefono.Trim())
+                cmd.Parameters.AddWithValue("@Fecha_Reserva", fecha.Date)
 
                 Dim pDia As New SqlParameter("@CantDia", SqlDbType.Int)
                 pDia.Direction = ParameterDirection.Output
@@ -97,8 +99,9 @@ Public Class ReservaRepository
 
     Public Function ObtenerPorId(idReserva As Integer) As Reserva
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Obtener_Reserva_PorId", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Reserva", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "O")
                 cmd.Parameters.AddWithValue("@Id_reserva", idReserva)
 
                 con.Open()
@@ -132,8 +135,9 @@ Public Class ReservaRepository
         Dim lista As New List(Of Reserva)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Historial_Reservas", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Reserva", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
 
                 If String.IsNullOrEmpty(filtroEstado) OrElse filtroEstado.ToUpper() = "TODOS" OrElse filtroEstado.ToUpper() = "TODAS" Then
                     cmd.Parameters.AddWithValue("@FiltroEstado", DBNull.Value)

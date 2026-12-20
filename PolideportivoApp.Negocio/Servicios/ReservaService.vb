@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Text.RegularExpressions
 Imports PolideportivoApp.Datos
 Imports PolideportivoApp.Datos.Entidades
 Imports PolideportivoApp.Negocio.Excepciones
@@ -31,13 +32,19 @@ Public Class ReservaService
             Throw New ValidacionException("El nombre del cliente debe tener al menos 3 caracteres.")
         End If
 
+        If Not Regex.IsMatch(reserva.Nombre_Cliente.Trim(), "^[\p{L}\s']+$") Then
+            Throw New ValidacionException("El nombre del cliente solo puede contener letras y espacios.")
+        End If
+
         If String.IsNullOrEmpty(reserva.Telefono_Cliente) OrElse String.IsNullOrEmpty(reserva.Telefono_Cliente.Trim()) Then
             Throw New ValidacionException("El teléfono de contacto es obligatorio.")
         End If
 
-        If reserva.Telefono_Cliente.Trim().Length < 6 Then
-            Throw New ValidacionException("El teléfono de contacto debe tener al menos 6 caracteres.")
+        Dim telLimpio As String = Regex.Replace(reserva.Telefono_Cliente, "[\s\-\(\)\+]", "")
+        If Not Regex.IsMatch(telLimpio, "^\d{6,15}$") Then
+            Throw New ValidacionException("El teléfono de contacto debe contener únicamente números (entre 6 y 15 dígitos).")
         End If
+        reserva.Telefono_Cliente = telLimpio
 
         If reserva.Id_disponibilidad <= 0 Then
             Throw New ValidacionException("Debe seleccionar un turno / horario válido.")
@@ -65,9 +72,17 @@ Public Class ReservaService
         If reserva.Monto_Total < 0 Then
             Throw New ValidacionException("El monto total no puede ser negativo.")
         End If
+
+        If reserva.Id_usuario_creador <= 0 Then
+            Throw New ValidacionException("Debe existir un usuario autenticado válido para registrar la reserva.")
+        End If
     End Sub
 
-    Public Function Crear(reserva As Reserva) As Integer
+    Public Function Crear(reserva As Reserva, Optional rolUsuario As String = "") As Integer
+        If String.IsNullOrWhiteSpace(rolUsuario) OrElse rolUsuario.Trim().ToUpper() <> "CANCHERO" Then
+            Throw New ValidacionException("Solo los usuarios con rol Canchero están autorizados para crear nuevas reservas.")
+        End If
+
         Validar(reserva)
         Try
             Return _repo.Crear(reserva)
@@ -125,7 +140,21 @@ Public Class ReservaService
         Return CambiarEstado(idReserva, "Cancelada", rolUsuario)
     End Function
 
-    Public Function ListarHistorial(Optional filtroEstado As String = "", Optional fechaDesde As Nullable(Of DateTime) = Nothing, Optional fechaHasta As Nullable(Of DateTime) = Nothing, Optional filtroCancha As Integer = 0, Optional filtroCliente As String = "", Optional filtroDeporte As Integer = 0) As List(Of Reserva)
+    Public Function ListarHistorial(Optional filtroEstado As String = "", Optional fechaDesde As Nullable(Of DateTime) = Nothing, Optional fechaHasta As Nullable(Of DateTime) = Nothing, Optional filtroCancha As Integer = 0, Optional filtroCliente As String = "", Optional filtroDeporte As Integer = 0, Optional rolUsuario As String = "") As List(Of Reserva)
+        If Not String.IsNullOrWhiteSpace(rolUsuario) Then
+            Dim rolUpper As String = rolUsuario.Trim().ToUpper()
+            If rolUpper = "GERENTE" Then
+                Throw New ValidacionException("El perfil Gerente no tiene acceso al historial de reservas; consulte la sección Reportes y Estadísticas.")
+            ElseIf rolUpper = "CANCHERO" Then
+                If Not fechaDesde.HasValue OrElse fechaDesde.Value.Date < DateTime.Today Then
+                    fechaDesde = DateTime.Today
+                End If
+                If fechaHasta.HasValue AndAlso fechaHasta.Value.Date < DateTime.Today Then
+                    fechaHasta = DateTime.Today
+                End If
+            End If
+        End If
+
         Return _repo.ListarHistorial(filtroEstado, fechaDesde, fechaHasta, filtroCancha, filtroCliente, filtroDeporte)
     End Function
 End Class

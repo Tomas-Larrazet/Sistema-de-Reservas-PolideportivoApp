@@ -32,11 +32,24 @@ Public Class frmActividadAE
     End Sub
 
     Private Sub frmActividadAE_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        If _idActividad = 0 Then
+            If Not SesionActual.EstaAutenticado OrElse SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() <> "PROFESOR" Then
+                MessageBox.Show("Solo los usuarios con rol Profesor están autorizados para crear nuevas actividades.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Me.DialogResult = DialogResult.Cancel
+                Me.Close()
+                Return
+            End If
+        End If
+
+        ValidacionEntradaHelper.ConfigurarTituloAlfanumerico(txtNombre, 100)
+
         CargarCanchas()
         CargarProfesores()
         cboDia.SelectedIndex = 0
         dtpHoraInicio.Value = DateTime.Today.AddHours(18)
         dtpHoraFin.Value = DateTime.Today.AddHours(19).AddMinutes(30)
+        dtpFechaInicio.MinDate = DateTimePicker.MinimumDateTime
+        dtpFechaFin.MinDate = DateTimePicker.MinimumDateTime
         dtpFechaInicio.Value = DateTime.Today
         dtpFechaFin.Value = DateTime.Today.AddMonths(3)
 
@@ -45,6 +58,8 @@ Public Class frmActividadAE
             Me.Text = "Modificar Actividad #" & _idActividad.ToString()
             CargarDatosActividad()
         Else
+            dtpFechaInicio.MinDate = DateTime.Today
+            dtpFechaFin.MinDate = DateTime.Today
             lblTituloHeader.Text = "Nueva Actividad"
             Me.Text = "Nueva Actividad"
         End If
@@ -142,16 +157,36 @@ Public Class frmActividadAE
         act.Fecha_Fin = dtpFechaFin.Value.Date
         act.Estado = "Activa"
 
+        Dim rolActual As String = If(SesionActual.EstaAutenticado, SesionActual.UsuarioLogueado.Nombre_Rol, "")
+        Dim idEjecutor As Integer = If(SesionActual.EstaAutenticado, SesionActual.UsuarioLogueado.Id_usuario, 0)
+
         Try
-            _actividadService.Guardar(act)
+            _actividadService.Guardar(act, rolActual, idEjecutor)
             MessageBox.Show("Actividad guardada correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Me.DialogResult = DialogResult.OK
             Me.Close()
         Catch ex As ValidacionException
+            Dim msgLower As String = ex.Message.ToLower()
+            If msgLower.Contains("nombre") Then
+                erpActividad.SetError(txtNombre, ex.Message)
+                txtNombre.Focus()
+            ElseIf msgLower.Contains("cancha") AndAlso Not msgLower.Contains("conflicto") Then
+                erpActividad.SetError(cboCancha, ex.Message)
+            ElseIf msgLower.Contains("hora") OrElse msgLower.Contains("horario") OrElse msgLower.Contains("duración") Then
+                erpActividad.SetError(dtpHoraInicio, ex.Message)
+            ElseIf msgLower.Contains("fecha") Then
+                erpActividad.SetError(dtpFechaInicio, ex.Message)
+            End If
             MessageBox.Show(ex.Message, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Catch ex As Exception
             MessageBox.Show("Error al guardar la actividad: " & ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
+    End Sub
+
+    Private Sub dtpFechaInicio_ValueChanged(sender As Object, e As EventArgs) Handles dtpFechaInicio.ValueChanged
+        If dtpFechaFin.Value.Date < dtpFechaInicio.Value.Date Then
+            dtpFechaFin.Value = dtpFechaInicio.Value.Date
+        End If
     End Sub
 
     Private Sub cmdCancelar_Click(sender As Object, e As EventArgs) Handles cmdCancelar.Click

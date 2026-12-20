@@ -28,11 +28,29 @@ Public Class frmActividadesLista
     End Sub
 
     Private Sub AplicarPermisosRol()
-        ' Canchero solo puede ver la agenda, no crear ni modificar actividades
-        If SesionActual.UsuarioLogueado IsNot Nothing AndAlso SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() = "CANCHERO" Then
-            cmdNueva.Visible = False
+        Dim rol As String = If(SesionActual.UsuarioLogueado IsNot Nothing, SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper(), "")
+        Dim esProfesor As Boolean = (rol = "PROFESOR")
+
+        ' Solo los profesores pueden crear nuevas actividades
+        cmdNueva.Visible = esProfesor
+        cmdNueva.Enabled = esProfesor
+
+        If rol = "CANCHERO" Then
+            ' Canchero solo puede ver la agenda
             cmdModificar.Visible = False
             cmdCancelarActividad.Visible = False
+        ElseIf Not esProfesor Then
+            ' Administrador / Gerente: pueden consultar, modificar o cancelar/reactivar, pero no crear
+            cmdModificar.Visible = True
+            cmdCancelarActividad.Visible = True
+            cmdModificar.Location = New System.Drawing.Point(160, 10)
+            cmdCancelarActividad.Location = New System.Drawing.Point(266, 10)
+        Else
+            ' Profesor: gestiona sus propias actividades (incluyendo crear)
+            cmdModificar.Visible = True
+            cmdCancelarActividad.Visible = True
+            cmdModificar.Location = New System.Drawing.Point(242, 10)
+            cmdCancelarActividad.Location = New System.Drawing.Point(348, 10)
         End If
     End Sub
 
@@ -160,6 +178,11 @@ Public Class frmActividadesLista
     End Sub
 
     Private Sub cmdNueva_Click(sender As Object, e As EventArgs) Handles cmdNueva.Click
+        If Not SesionActual.EstaAutenticado OrElse SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() <> "PROFESOR" Then
+            MessageBox.Show("Solo los usuarios con rol Profesor están autorizados para crear nuevas actividades.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
         Using frm As New frmActividadAE()
             If frm.ShowDialog(Me) = DialogResult.OK Then
                 CargarActividades()

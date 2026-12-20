@@ -81,8 +81,9 @@ Public Class CanchaRepository
         Dim lista As New List(Of Cancha)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Listar_Canchas", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Cancha", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
 
                 If String.IsNullOrEmpty(filtroNombre) OrElse String.IsNullOrEmpty(filtroNombre.Trim()) Then
                     cmd.Parameters.AddWithValue("@FiltroNombre", DBNull.Value)
@@ -126,8 +127,9 @@ Public Class CanchaRepository
 
     Public Function ObtenerPorId(idCancha As Integer) As Cancha
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Obtener_Cancha_PorId", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Cancha", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "O")
                 cmd.Parameters.AddWithValue("@Id_cancha", idCancha)
 
                 con.Open()

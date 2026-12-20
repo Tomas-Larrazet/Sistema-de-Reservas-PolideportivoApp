@@ -14,6 +14,7 @@ Public Class frmBackup
     End Sub
 
     Private Sub frmBackup_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ValidacionEntradaHelper.ConfigurarNombreArchivo(txtNombreArchivo)
         Dim carpetaPredeterminada = Path.Combine("C:\Users\Public", "Backups_Polideportivo")
         txtRutaCarpeta.Text = carpetaPredeterminada
         txtNombreArchivo.Text = "PolideportivoDB_Backup_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".bak"

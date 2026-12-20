@@ -76,8 +76,13 @@ Public Class frmDisponibilidad
         Dim disp = CType(dgvDisponibilidad.SelectedRows(0).DataBoundItem, Disponibilidad)
         If disp Is Nothing Then Return
 
-        Dim rta = MessageBox.Show("¿Está seguro de desactivar el turno " & disp.Dia_Semana & " " & disp.HorarioFormateado & "?",
-                                  "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+        Dim detalleSlot As String = "Cancha: " & _nombreCancha & Environment.NewLine &
+                                    "Día: " & disp.Dia_Semana & Environment.NewLine &
+                                    "Horario: " & disp.HorarioFormateado
+
+        Dim rta = MessageBox.Show("¿Está seguro de desactivar el siguiente turno semanal?" & Environment.NewLine & Environment.NewLine &
+                                  detalleSlot,
+                                  "Confirmar Baja de Horario", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
         If rta = DialogResult.Yes Then
             Try
                 _dispService.DarDeBaja(disp.Id_disponibilidad)

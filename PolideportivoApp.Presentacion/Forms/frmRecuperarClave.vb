@@ -2,6 +2,7 @@ Imports System
 Imports System.Windows.Forms
 Imports PolideportivoApp.Negocio
 Imports PolideportivoApp.Negocio.Excepciones
+Imports PolideportivoApp.Presentacion.Helpers
 
 Public Class frmRecuperarClave
     Private ReadOnly _usuarioService As UsuarioService
@@ -10,11 +11,13 @@ Public Class frmRecuperarClave
     Public Sub New()
         _usuarioService = New UsuarioService()
         InitializeComponent()
+        ValidacionEntradaHelper.ConfigurarSinEspacios(txtEmail)
     End Sub
 
     Public Sub New(emailInicial As String)
         _usuarioService = New UsuarioService()
         InitializeComponent()
+        ValidacionEntradaHelper.ConfigurarSinEspacios(txtEmail)
         If Not String.IsNullOrEmpty(emailInicial) Then
             txtEmail.Text = emailInicial.Trim()
         End If

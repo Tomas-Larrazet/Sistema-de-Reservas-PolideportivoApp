@@ -8,87 +8,65 @@ Public Class DashboardRepository
 
     Public Function ObtenerEstadisticasAdmin() As DashboardAdminStats
         Dim stats As New DashboardAdminStats()
+        stats.FranjaHorariaMasReservada = "Sin datos aún"
+        stats.CanchaMasReservada = "Sin datos aún"
+        stats.TipoDeporteCancha = ""
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            con.Open()
-
-            ' 1. Ganancias del mes
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_GananciasMes", con)
+            Using cmd As New SqlCommand("dbo.sp_Dashboard", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Modo", "ADMIN")
+                con.Open()
+
                 Using dr As SqlDataReader = cmd.ExecuteReader()
+                    ' 1. Ganancias del mes
                     If dr.Read() Then
                         stats.GananciasMes = If(Convert.IsDBNull(dr("GananciasMes")), 0D, Convert.ToDecimal(dr("GananciasMes")))
                         stats.TotalReservasMes = If(Convert.IsDBNull(dr("TotalReservasMes")), 0, Convert.ToInt32(dr("TotalReservasMes")))
                     End If
-                End Using
-            End Using
 
-            ' 2. Hora más reservada
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_HoraMasReservada", con)
-                cmd.CommandType = CommandType.StoredProcedure
-                Using dr As SqlDataReader = cmd.ExecuteReader()
-                    If dr.Read() Then
+                    ' 2. Hora más reservada
+                    If dr.NextResult() AndAlso dr.Read() Then
                         stats.FranjaHorariaMasReservada = dr("FranjaHoraria").ToString()
                         stats.TotalReservasHora = Convert.ToInt32(dr("TotalReservas"))
-                    Else
-                        stats.FranjaHorariaMasReservada = "Sin datos aún"
-                        stats.TotalReservasHora = 0
                     End If
-                End Using
-            End Using
 
-            ' 3. Cancha más reservada
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_CanchaMasReservada", con)
-                cmd.CommandType = CommandType.StoredProcedure
-                Using dr As SqlDataReader = cmd.ExecuteReader()
-                    If dr.Read() Then
+                    ' 3. Cancha más reservada
+                    If dr.NextResult() AndAlso dr.Read() Then
                         stats.CanchaMasReservada = dr("NombreCancha").ToString()
                         stats.TipoDeporteCancha = dr("TipoDeporte").ToString()
                         stats.TotalReservasCancha = Convert.ToInt32(dr("TotalReservas"))
-                    Else
-                        stats.CanchaMasReservada = "Sin datos aún"
-                        stats.TipoDeporteCancha = ""
-                        stats.TotalReservasCancha = 0
                     End If
-                End Using
-            End Using
 
-            ' 4. Desglose de ganancias por deporte (para gráfico)
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_GananciasPorDeporte", con)
-                cmd.CommandType = CommandType.StoredProcedure
-                Using dr As SqlDataReader = cmd.ExecuteReader()
-                    While dr.Read()
-                        Dim item As New DashboardItemGrafico()
-                        item.Etiqueta = dr("Deporte").ToString()
-                        item.Valor = If(Convert.IsDBNull(dr("Total")), 0D, Convert.ToDecimal(dr("Total")))
-                        stats.GananciasPorDeporte.Add(item)
-                    End While
-                End Using
-            End Using
+                    ' 4. Ganancias por deporte
+                    If dr.NextResult() Then
+                        While dr.Read()
+                            Dim item As New DashboardItemGrafico()
+                            item.Etiqueta = dr("Deporte").ToString()
+                            item.Valor = If(Convert.IsDBNull(dr("Total")), 0D, Convert.ToDecimal(dr("Total")))
+                            stats.GananciasPorDeporte.Add(item)
+                        End While
+                    End If
 
-            ' 5. Top horas más reservadas (para gráfico)
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_TopHorasMes", con)
-                cmd.CommandType = CommandType.StoredProcedure
-                Using dr As SqlDataReader = cmd.ExecuteReader()
-                    While dr.Read()
-                        Dim item As New DashboardItemGrafico()
-                        item.Etiqueta = dr("Franja").ToString()
-                        item.Valor = Convert.ToDecimal(dr("Total"))
-                        stats.TopHoras.Add(item)
-                    End While
-                End Using
-            End Using
+                    ' 5. Top horas
+                    If dr.NextResult() Then
+                        While dr.Read()
+                            Dim item As New DashboardItemGrafico()
+                            item.Etiqueta = dr("Franja").ToString()
+                            item.Valor = Convert.ToDecimal(dr("Total"))
+                            stats.TopHoras.Add(item)
+                        End While
+                    End If
 
-            ' 6. Top canchas más reservadas (para gráfico)
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_TopCanchasMes", con)
-                cmd.CommandType = CommandType.StoredProcedure
-                Using dr As SqlDataReader = cmd.ExecuteReader()
-                    While dr.Read()
-                        Dim item As New DashboardItemGrafico()
-                        item.Etiqueta = dr("Cancha").ToString()
-                        item.Valor = Convert.ToDecimal(dr("Total"))
-                        stats.TopCanchas.Add(item)
-                    End While
+                    ' 6. Top canchas
+                    If dr.NextResult() Then
+                        While dr.Read()
+                            Dim item As New DashboardItemGrafico()
+                            item.Etiqueta = dr("Cancha").ToString()
+                            item.Valor = Convert.ToDecimal(dr("Total"))
+                            stats.TopCanchas.Add(item)
+                        End While
+                    End If
                 End Using
             End Using
         End Using
@@ -100,8 +78,9 @@ Public Class DashboardRepository
         Dim lista As New List(Of DashboardReservaHoy)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_ReservasHoy", con)
+            Using cmd As New SqlCommand("dbo.sp_Dashboard", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Modo", "CANCHERO")
                 con.Open()
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     While dr.Read()
@@ -127,8 +106,9 @@ Public Class DashboardRepository
         Dim actividad As DashboardActividadProxima = Nothing
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Dashboard_ProximaActividad", con)
+            Using cmd As New SqlCommand("dbo.sp_Dashboard", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Modo", "PROFESOR")
                 cmd.Parameters.AddWithValue("@IdProfesor", idProfesor)
                 con.Open()
                 Using dr As SqlDataReader = cmd.ExecuteReader()

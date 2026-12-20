@@ -9,8 +9,9 @@ Public Class RolRepository
         Dim lista As New List(Of Rol)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Listar_Roles", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Rol", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
                 con.Open()
 
                 Using dr As SqlDataReader = cmd.ExecuteReader()

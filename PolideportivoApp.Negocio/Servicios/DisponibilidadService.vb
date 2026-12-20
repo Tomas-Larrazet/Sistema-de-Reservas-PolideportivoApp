@@ -31,20 +31,61 @@ Public Class DisponibilidadService
             Throw New ValidacionException("Debe seleccionar un día de la semana.")
         End If
 
-        If disp.Hora_Inicio >= disp.Hora_Fin AndAlso disp.Hora_Fin <> TimeSpan.Zero Then
-            Throw New ValidacionException("La hora de inicio debe ser anterior a la hora de fin.")
-        End If
-
-        ' Validar horario no permitido (02:00 a 09:59)
+        ' Validar horario permitido (10:00 a 02:00 hs) y coherencia de intervalo (incluyendo cruce de medianoche)
         Dim hi = disp.Hora_Inicio
         If hi >= New TimeSpan(2, 0, 0) AndAlso hi < New TimeSpan(10, 0, 0) Then
             Throw New ValidacionException("Horario no permitido. El polideportivo opera únicamente de 10:00 a 02:00 hs.")
         End If
+
+        Dim inicioMin As Integer = CInt(disp.Hora_Inicio.TotalMinutes)
+        If disp.Hora_Inicio < New TimeSpan(6, 0, 0) Then inicioMin += 1440
+
+        Dim finMin As Integer = CInt(disp.Hora_Fin.TotalMinutes)
+        If disp.Hora_Fin <= New TimeSpan(6, 0, 0) Then finMin += 1440
+
+        If finMin > 1560 OrElse (disp.Hora_Fin > New TimeSpan(2, 0, 0) AndAlso disp.Hora_Fin < New TimeSpan(10, 0, 0)) Then
+            Throw New ValidacionException("El turno no puede finalizar después de las 02:00 hs (horario de cierre).")
+        End If
+
+        If inicioMin >= finMin Then
+            Throw New ValidacionException("La hora de inicio debe ser anterior a la hora de fin.")
+        End If
+
+        If (finMin - inicioMin) < 30 Then
+            Throw New ValidacionException("El turno debe tener una duración mínima de 30 minutos.")
+        End If
+
+        ' Evitar solapamiento con otros turnos activos del mismo día en la misma cancha
+        Dim existentes = _repo.ListarPorCancha(disp.Id_cancha)
+        For Each exSlot In existentes
+            If exSlot.Disponible AndAlso exSlot.Id_disponibilidad <> disp.Id_disponibilidad AndAlso
+               String.Equals(exSlot.Dia_Semana, disp.Dia_Semana, StringComparison.OrdinalIgnoreCase) Then
+                Dim exIni As Integer = CInt(exSlot.Hora_Inicio.TotalMinutes)
+                If exSlot.Hora_Inicio < New TimeSpan(6, 0, 0) Then exIni += 1440
+                Dim exFin As Integer = CInt(exSlot.Hora_Fin.TotalMinutes)
+                If exSlot.Hora_Fin <= New TimeSpan(6, 0, 0) Then exFin += 1440
+
+                If inicioMin < exFin AndAlso finMin > exIni Then
+                    Throw New ValidacionException("El horario ingresado se superpone con un turno ya activo (" & exSlot.HorarioFormateado & ") para el día " & disp.Dia_Semana & ".")
+                End If
+            End If
+        Next
     End Sub
 
     Public Function Guardar(disp As Disponibilidad) As Integer
         Validar(disp)
         If disp.Id_disponibilidad = 0 Then
+            ' Si ya existía un turno idéntico dado de baja (Disponible = False), reactivarlo en vez de duplicar fila
+            Dim existentes = _repo.ListarPorCancha(disp.Id_cancha)
+            For Each exSlot In existentes
+                If Not exSlot.Disponible AndAlso
+                   String.Equals(exSlot.Dia_Semana, disp.Dia_Semana, StringComparison.OrdinalIgnoreCase) AndAlso
+                   exSlot.Hora_Inicio = disp.Hora_Inicio AndAlso exSlot.Hora_Fin = disp.Hora_Fin Then
+                    exSlot.Disponible = True
+                    _repo.Modificar(exSlot)
+                    Return exSlot.Id_disponibilidad
+                End If
+            Next
             Return _repo.Insertar(disp)
         Else
             _repo.Modificar(disp)

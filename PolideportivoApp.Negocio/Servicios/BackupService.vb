@@ -16,8 +16,10 @@ Public Class BackupService
         If String.IsNullOrEmpty(clave) Then Return False
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Validar_Clave_Gerente", con)
+            Using cmd As New SqlCommand("dbo.sp_Seguridad_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Accion", "VALIDAR_ROL")
+                cmd.Parameters.AddWithValue("@Nombre_Rol", "GERENTE")
                 cmd.Parameters.AddWithValue("@Contrasena", SeguridadHelper.HashSHA256(clave))
 
                 con.Open()
@@ -36,8 +38,10 @@ Public Class BackupService
         End If
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Validar_Clave_Admin", con)
+            Using cmd As New SqlCommand("dbo.sp_Seguridad_Usuario", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Accion", "VALIDAR_ROL")
+                cmd.Parameters.AddWithValue("@Nombre_Rol", "ADMINISTRADOR")
                 If idUsuario > 0 Then
                     cmd.Parameters.AddWithValue("@Id_usuario", idUsuario)
                 Else
@@ -227,8 +231,9 @@ Public Class BackupService
 
     Public Function RegistrarHistorial(idUsuario As Integer, rutaArchivo As String, nombreArchivo As String, tamanoMb As Decimal, descripcion As String) As Integer
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Registrar_Historial_Backup", con)
+            Using cmd As New SqlCommand("dbo.sp_Historial_Backup", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "A")
                 cmd.Parameters.AddWithValue("@Id_usuario", idUsuario)
                 cmd.Parameters.AddWithValue("@Ruta_Archivo", rutaArchivo)
                 cmd.Parameters.AddWithValue("@Nombre_Archivo", nombreArchivo)
@@ -249,8 +254,9 @@ Public Class BackupService
         Dim lista As New List(Of HistorialBackupItem)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Listar_Historial_Backup", con)
+            Using cmd As New SqlCommand("dbo.sp_Historial_Backup", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
                 con.Open()
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     While dr.Read()

@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Text.RegularExpressions
 Imports PolideportivoApp.Datos
 Imports PolideportivoApp.Datos.Entidades
 Imports PolideportivoApp.Negocio.Excepciones
@@ -35,12 +36,20 @@ Public Class CanchaService
             Throw New ValidacionException("El nombre no puede superar los 100 caracteres.")
         End If
 
+        If Not Regex.IsMatch(cancha.Nombre.Trim(), "[\p{L}]") Then
+            Throw New ValidacionException("El nombre de la cancha debe contener letras (no puede ser únicamente numérico).")
+        End If
+
         If cancha.Id_tipo_deporte <= 0 Then
             Throw New ValidacionException("Debe seleccionar un tipo de deporte.")
         End If
 
         If cancha.Precio_Hora <= 0 Then
             Throw New ValidacionException("El precio por hora debe ser mayor a 0.")
+        End If
+
+        If cancha.Precio_Hora > 10000000D Then
+            Throw New ValidacionException("El precio por hora ingresado excede el límite permitido.")
         End If
 
         If Not String.IsNullOrEmpty(cancha.Ubicacion) AndAlso cancha.Ubicacion.Length > 200 Then

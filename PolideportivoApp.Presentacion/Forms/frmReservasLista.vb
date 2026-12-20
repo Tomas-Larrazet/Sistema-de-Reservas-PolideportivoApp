@@ -20,13 +20,59 @@ Public Class frmReservasLista
         InitializeComponent()
     End Sub
 
+    Private Function EsCancheroActual() As Boolean
+        Return SesionActual.EstaAutenticado AndAlso SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() = "CANCHERO"
+    End Function
+
     Private Sub frmReservasLista_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        dtpDesde.Value = DateTime.Today.AddDays(-7)
-        dtpHasta.Value = DateTime.Today.AddDays(30)
+        If SesionActual.EstaAutenticado AndAlso SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() = "GERENTE" Then
+            MessageBox.Show("El perfil Gerente no tiene acceso al historial de reservas; utilice la sección Reportes y Estadísticas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Return
+        End If
+
+        ValidacionEntradaHelper.ConfigurarSoloLetras(txtFiltroCliente, 100)
+        AplicarPermisosRol()
+        InicializarRangoFechas()
         cboFiltroEstado.SelectedIndex = 0
         CargarDeportes()
         CargarCanchas()
         CargarReservas()
+    End Sub
+
+    Private Sub InicializarRangoFechas()
+        dtpDesde.MinDate = DateTimePicker.MinimumDateTime
+        dtpHasta.MinDate = DateTimePicker.MinimumDateTime
+
+        If EsCancheroActual() Then
+            dtpDesde.Value = DateTime.Today
+            dtpHasta.Value = DateTime.Today.AddDays(30)
+            dtpDesde.MinDate = DateTime.Today
+            dtpHasta.MinDate = DateTime.Today
+        Else
+            dtpDesde.Value = DateTime.Today.AddDays(-7)
+            dtpHasta.Value = DateTime.Today.AddDays(30)
+        End If
+    End Sub
+
+    Private Sub AplicarPermisosRol()
+        Dim esCanchero As Boolean = EsCancheroActual()
+        cmdNuevo.Visible = esCanchero
+        cmdNuevo.Enabled = esCanchero
+
+        If esCanchero Then
+            lblTituloHeader.Text = "Control de Reservas Vigentes"
+            lblDescripcionHeader.Text = "Registro y gestión de turnos desde hoy en adelante"
+            cmdConfirmar.Location = New Point(262, 10)
+            cmdEfectuada.Location = New Point(368, 10)
+            cmdCancelarReserva.Location = New Point(494, 10)
+        Else
+            lblTituloHeader.Text = "Gestión e Historial de Reservas"
+            lblDescripcionHeader.Text = "Consulta de historial completo y seguimiento de reservas de canchas deportivas"
+            cmdConfirmar.Location = New Point(160, 10)
+            cmdEfectuada.Location = New Point(266, 10)
+            cmdCancelarReserva.Location = New Point(392, 10)
+        End If
     End Sub
 
     Private Sub CargarDeportes()
@@ -104,8 +150,10 @@ Public Class frmReservasLista
             End If
 
             Dim cliente As String = txtFiltroCliente.Text.Trim()
+            Dim rolActual As String = If(SesionActual.EstaAutenticado, SesionActual.UsuarioLogueado.Nombre_Rol, "")
+            Dim fechaDesdeConsulta As DateTime = If(EsCancheroActual() AndAlso dtpDesde.Value.Date < DateTime.Today, DateTime.Today, dtpDesde.Value.Date)
 
-            _listaReservas = _reservaService.ListarHistorial(estado, dtpDesde.Value.Date, dtpHasta.Value.Date, idCancha, cliente, idDeporte)
+            _listaReservas = _reservaService.ListarHistorial(estado, fechaDesdeConsulta, dtpHasta.Value.Date, idCancha, cliente, idDeporte, rolActual)
             dgvReservas.DataSource = Nothing
             dgvReservas.AutoGenerateColumns = False
             dgvReservas.DataSource = _listaReservas
@@ -142,8 +190,7 @@ Public Class frmReservasLista
     End Sub
 
     Private Sub cmdLimpiar_Click(sender As Object, e As EventArgs) Handles cmdLimpiar.Click
-        dtpDesde.Value = DateTime.Today.AddDays(-7)
-        dtpHasta.Value = DateTime.Today.AddDays(30)
+        InicializarRangoFechas()
         cboFiltroEstado.SelectedIndex = 0
         cboFiltroDeporte.SelectedIndex = 0
         cboFiltroCancha.SelectedIndex = 0
@@ -156,6 +203,11 @@ Public Class frmReservasLista
     End Sub
 
     Private Sub cmdNuevo_Click(sender As Object, e As EventArgs) Handles cmdNuevo.Click
+        If Not SesionActual.EstaAutenticado OrElse SesionActual.UsuarioLogueado.Nombre_Rol.ToUpper() <> "CANCHERO" Then
+            MessageBox.Show("Solo los usuarios con rol Canchero están autorizados para crear nuevas reservas.", "Acceso Denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+
         Using frm As New frmNuevaReserva()
             If frm.ShowDialog(Me) = DialogResult.OK Then
                 CargarReservas()

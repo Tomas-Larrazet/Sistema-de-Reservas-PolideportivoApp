@@ -5,7 +5,7 @@ Imports System.Data.SqlClient
 Imports PolideportivoApp.Datos.Entidades
 
 Public Class ActividadRepository
-    Public Function Insertar(actividad As Actividad) As Integer
+    Public Function Insertar(actividad As Actividad, Optional idUsuarioEjecutor As Integer = 0) As Integer
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
             Using cmd As New SqlCommand("dbo.sp_ABM_Actividad", con)
                 cmd.CommandType = CommandType.StoredProcedure
@@ -24,6 +24,11 @@ Public Class ActividadRepository
                 cmd.Parameters.AddWithValue("@Fecha_Inicio", actividad.Fecha_Inicio.Date)
                 cmd.Parameters.AddWithValue("@Fecha_Fin", actividad.Fecha_Fin.Date)
                 cmd.Parameters.AddWithValue("@Estado", actividad.Estado)
+                If idUsuarioEjecutor > 0 Then
+                    cmd.Parameters.AddWithValue("@Id_usuario_ejecutor", idUsuarioEjecutor)
+                Else
+                    cmd.Parameters.AddWithValue("@Id_usuario_ejecutor", DBNull.Value)
+                End If
 
                 con.Open()
                 Dim nuevoId = cmd.ExecuteScalar()
@@ -81,8 +86,9 @@ Public Class ActividadRepository
         Dim lista As New List(Of Actividad)()
 
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Listar_Actividades", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Actividad", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "L")
 
                 If String.IsNullOrEmpty(filtroEstado) OrElse filtroEstado.ToUpper() = "TODAS" OrElse filtroEstado.ToUpper() = "TODOS" Then
                     cmd.Parameters.AddWithValue("@FiltroEstado", DBNull.Value)
@@ -139,8 +145,9 @@ Public Class ActividadRepository
 
     Public Function VerificarSolapamiento(idCancha As Integer, diaSemana As String, horaInicio As TimeSpan, horaFin As TimeSpan, fechaInicio As DateTime, fechaFin As DateTime, Optional idActividad As Integer = 0, Optional idProfesor As Integer = 0, Optional ByRef tipoConflicto As String = "") As Boolean
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_Validar_Solapamiento_Actividad", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Actividad", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "V")
                 cmd.Parameters.AddWithValue("@Id_cancha", idCancha)
                 cmd.Parameters.AddWithValue("@Dia_Semana", diaSemana)
                 cmd.Parameters.AddWithValue("@Hora_Inicio", horaInicio)
@@ -187,8 +194,9 @@ Public Class ActividadRepository
 
     Public Function AutoFinalizarVencidas() As Integer
         Using con As SqlConnection = ConexionBD.ObtenerConexion()
-            Using cmd As New SqlCommand("dbo.sp_AutoFinalizarActividadesVencidas", con)
+            Using cmd As New SqlCommand("dbo.sp_ABM_Actividad", con)
                 cmd.CommandType = CommandType.StoredProcedure
+                cmd.Parameters.AddWithValue("@Operacion", "F")
                 con.Open()
                 Dim res = cmd.ExecuteScalar()
                 If res IsNot Nothing AndAlso Not Convert.IsDBNull(res) Then
